@@ -1,0 +1,15 @@
+# Microsoft binaries, their analysis and the lifted C are never committed.
+work/
+src/gen/
+build/
+build-*/
+shots/
+out/
+__pycache__/
+*.exe
+*.dll
+*.log
+*.png
+!docs/**/*.png
+*.img
+*.7z
