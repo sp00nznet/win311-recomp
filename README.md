@@ -32,7 +32,9 @@ pcrecomp's `w311` branch at `../pcrecomp-w311` (or `PCRECOMP`).
 7z e -owork\w311\disks diskNN.img              # each disk
 py -3 ..\pcrecomp-w311\tools\formats\msexpand.py work\w311\disks work\w311\sys
 sh tools/relink.sh                             # ne_link (tools/modules.txt, tools/seeds.json) + build.cmd
-py -3 tools/mkgrp.py workoot\WINDOWS          # PROGMAN.INI + MAIN/ACCESSOR/GAMES.GRP (after a first boot made workoot)
+py -3 tools/mkgrp.py work/root/WINDOWS         # PROGMAN.INI + MAIN/ACCESSOR/GAMES.GRP (after a first boot made work/root)
+oot\WINDOWS          # PROGMAN.INI + MAIN/ACCESSOR/GAMES.GRP (after a first boot made work
+oot)
 W311_SHELL=winmine.exe sh tools/run.sh         # boot once, muted, no window; log in work/run.log
 W16_SHOT=25,40 W16_SHOT_OUT=out/pm sh tools/run.sh   # + the guest's framebuffer at 25 s and 40 s
 sh tools/seedloop.sh                           # run, seed each unlifted target it stops at, relink, repeat
