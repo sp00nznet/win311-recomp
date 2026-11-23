@@ -1,55 +1,72 @@
-# win311-recomp
+# Windows for Workgroups 3.11 — Static Recompilation
 
-Windows for Workgroups 3.11's own 16-bit kernel, statically recompiled with
-[pcrecomp](https://github.com/sp00nznet/pcrecomp) (branch `w311`) and run on a
-modern Windows host, with no emulator. Sister of win98-recomp, and the clean
-case of it: no kernel32, no VxDs, just KRNL386, GDI and USER on a DPMI host.
+Static recompilation of **Windows for Workgroups 3.11**'s own 16-bit kernel,
+KRNL386, GDI and USER, and the programs they run, from your own install floppies
+to native code on a modern Windows host, on a DPMI host. It is built
+on the [pcrecomp](https://github.com/sp00nznet/pcrecomp) toolchain (branch `w311`).
+It is the sister of [win98](https://github.com/sp00nznet/win98), and its clean
+case: no kernel32 and no VxDs. Siblings: [win95](https://github.com/sp00nznet/win95),
+[winnt4](https://github.com/sp00nznet/winnt4), [win2000](https://github.com/sp00nznet/win2000),
+[winxp](https://github.com/sp00nznet/winxp), [neptune-recomp](https://github.com/sp00nznet/neptune-recomp),
+[whistler-recomp](https://github.com/sp00nznet/whistler-recomp), [winxp64-recomp](https://github.com/sp00nznet/winxp64-recomp),
+[vista-recomp](https://github.com/sp00nznet/vista-recomp) and [thinpc-recomp](https://github.com/sp00nznet/thinpc-recomp).
+This is not an emulator or a reimplementation: it runs Microsoft's own code, recompiled.
 
-**This repository contains no Windows code or data.** Everything from your
-floppies (expanded files, lifted C) goes into the gitignored `work/` and `src/gen/`.
+![Program Manager as the shell](docs/img/progman.png)
 
-How it works: the same as win98-recomp ([its architecture](../win98/docs/architecture.md)),
-minus the 32-bit half. Notes per stage: [docs/survey.md](docs/survey.md).
+## What it adds to pcrecomp
+
+- A Win16-only guest: KRNL386's own BootStrap, GDI and USER on stand-in drivers.
+- Task switching: each Win16 task runs on a host fiber, so Solitaire, Notepad,
+  Paintbrush and Clock run beside Program Manager.
+- `ne_lift` fixes found here: chains of skip idioms, same-segment far calls,
+  stack-switch calls ([survey](docs/survey.md#stage-3-4-session-2)).
+- A KWAJ expander for the floppies (pcrecomp `tools/formats/msexpand.py`).
+
+## Getting Started
+
+You need **your own copy** of Windows for Workgroups 3.11 (its 1.44 MB disk
+images). Nothing from it is in this repository; the expanded files and the lifted
+C go into the gitignored `work/` and `src/gen/`.
+
+There is no Setup.cmd yet. The build is by hand, step by step, in
+**[docs/building.md](docs/building.md)**.
 
 ## Status
 
-| Stage | What | State |
-|---|---|---|
-| 1 | Extract + survey the kernel boundary | done: KWAJ expander (pcrecomp `tools/formats/msexpand.py`), `tools/survey.py`, docs/survey.md |
-| 2 | KRNL386 + GDI + USER boot, a Win16 app runs | done: Win 3.11's own KRNL386 BootStrap, GDI and USER (OEM bitmaps, fonts) come up; Minesweeper runs as the shell |
-| 3 | Program Manager as the shell | done: Main, Accessories and Games load with icons and captions |
-| 4 | Apps from Program Manager | Solitaire, Notepad, Paintbrush and Clock start as tasks of their own (each task on a host fiber); Write starts and stops at "Not enough memory"; File Manager stops early (a near return in its seg 6) |
+**Stage 4 of 4 in progress.** Program Manager runs as the shell and starts apps.
 
-![Program Manager as the shell](docs/img/progman.png)
-![Minesweeper on Windows 3.11's own USER/GDI](docs/img/winmine.png)
-![Solitaire, started from Program Manager](docs/img/sol.png)
-![Paintbrush](docs/img/pbrush.png)
-![Notepad](docs/img/notepad.png)
-![Clock](docs/img/clock.png)
+| | |
+|---|---|
+| Stages done | 3 of 4 (survey; KRNL386 + GDI + USER boot; Program Manager as the shell) |
+| Modules lifted | 16 (`tools/modules.txt`) |
+| Apps started from Program Manager | Solitaire, Notepad, Paintbrush, Clock |
+| Win98 gates on the `w311` runtime | 11 of 11 pass |
 
-## Building
+Open: Write stops at "Not enough memory", File Manager stops early, program
+icons fall back to the default, Clock has no face (no TrueType font). Details in
+[docs/survey.md](docs/survey.md).
 
-Visual Studio 2022 (x86 tools), CMake, Ninja, Python 3 with `capstone`, 7-Zip,
-pcrecomp's `w311` branch at `../pcrecomp-w311` (or `PCRECOMP`).
+## Screenshots
 
-```
-7z x <your WfW 3.11 .7z>                       # the 1.44 MB disk images
-7z e -owork\w311\disks diskNN.img              # each disk
-py -3 ..\pcrecomp-w311\tools\formats\msexpand.py work\w311\disks work\w311\sys
-sh tools/relink.sh                             # ne_link (tools/modules.txt, tools/seeds.json) + build.cmd
-py -3 tools/mkgrp.py work/root/WINDOWS         # PROGMAN.INI + MAIN/ACCESSOR/GAMES.GRP (after a first boot made work/root)
-oot\WINDOWS          # PROGMAN.INI + MAIN/ACCESSOR/GAMES.GRP (after a first boot made work
-oot)
-W311_SHELL=winmine.exe sh tools/run.sh         # boot once, muted, no window; log in work/run.log
-W16_SHOT=25,40 W16_SHOT_OUT=out/pm sh tools/run.sh   # + the guest's framebuffer at 25 s and 40 s
-sh tools/seedloop.sh                           # run, seed each unlifted target it stops at, relink, repeat
-sh tools/launch.sh sol 467 122                 # double-click an icon, shot in out/sol_45.png (launchloop.sh: seeding too)
-```
+From the guest's own framebuffer.
 
-Never runs anything from your disks: only the lifted build, muted, with every
-path boxed under `work/root` (the guest's C:\). Screenshots come from the guest's
-own framebuffer (`W16_SHOT=T1,T2 W16_SHOT_OUT=out/x`), never from the desktop.
+| | |
+|---|---|
+| ![Minesweeper](docs/img/winmine.png) | ![Solitaire](docs/img/sol.png) |
+| Minesweeper on 3.11's own USER/GDI | Solitaire, started from Program Manager |
+| ![Paintbrush](docs/img/pbrush.png) | ![Notepad](docs/img/notepad.png) |
+| Paintbrush | Notepad |
+| ![Clock](docs/img/clock.png) | |
+| Clock | |
+
+## Documentation
+
+- [docs/building.md](docs/building.md): prerequisites, the build by hand, running and screenshots
+- [docs/survey.md](docs/survey.md): the kernel boundary, toolkit gaps, each stage and its fixes
 
 ## License
 
-MIT. Windows for Workgroups is Microsoft's; bring your own copy.
+MIT for this repository's own code ([LICENSE](LICENSE)). Windows for Workgroups
+3.11 is © Microsoft Corporation; none of its files, and nothing generated from
+them, is in this repository.
