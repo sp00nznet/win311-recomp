@@ -75,3 +75,32 @@ AL=0, no WIN386). What Windows 3.1 needed that Win98 did not:
   bad drives, DOS device names to NUL, the not-yet-bound code selector compare in seg_of,
   and ne_lift's wider pop-return detection (only on a re-lift). Run win98's check_*.sh on w311
   before merging.
+
+## Stage 3-4 (session 2)
+
+Root causes found, all fixed in pcrecomp `w311`:
+
+- **Program Manager's empty group path**: USER's GetWindowWord (2:0B27 `mov cl,1`, then `test ax,85B1` /
+  `test ax,81B1` hiding 0B2A and 0B2D) fell into GetClassWord's entry 0B2D (cl=81): it read the class
+  word, not the window's. ne_lift now follows a chain of skip idioms, and a seeded entry counts as a known
+  one (the same shape broke SetWindowWord once 0B57 was seeded). The `'%s'` was PROGMAN passing no argument.
+- **Groups**: mkgrp wrote cbHeader 268 (header + both planes); PROGMAN cuts cbHeader bytes at pHeader when it
+  converts icons, so the group shrank below zero ("Extremely Low on Memory"). 12 now.
+- **Captions**: USER 1:196A (GetWindowText) pushes 198B and `ret`s into it from 19C3 after a far call in its
+  own segment. Same-segment direct far calls did not name their segment, so the near-ret continuation never
+  ran and the caller's bp was the callee's: every caption ExtTextOut went off-screen.
+- **Minesweeper's hatch**: NUMCOLORS -1 compared signed (<= 2: black-and-white bitmaps). 3.1 hears 32767.
+- **Input**: 3.1's scheduler idles in int 2Fh 1689h / int 28h; the machine is handed over there now.
+- **Tasks**: Reschedule (1:81A3) switches ss:sp between TDBs. Each task runs on a host fiber
+  (identity.c w16_stack_switch, called after every `mov ss,r; mov sp,r`); a parked task resumes where it
+  switched away. Solitaire, Notepad, Paintbrush, Clock run beside Program Manager.
+- Imports by name into lifted modules (PBRUSH.EXE -> PBRUSH.DLL), DISPLAY EnumDFonts/EnumObj, int 21h
+  36h/56h/440Dh, int 25h/26h refused, MSCDEX absent.
+
+Win98 gates (win98's own lift, built with the `w311` runtime in `build-w311chk`, unique desktop):
+check_w16, winmine, sol, notepad, calc, run, startprog, explorer, mycomp, close and m1 all pass. Win98 was not
+re-lifted with the new ne_lift (skip-idiom chains, same-segment callseg, stack-switch calls, names): its next
+re-lift should re-run the gates.
+
+Open: Write ("Not enough memory" at start), File Manager (seg 6 near ret into 0600 under a far call), real
+program icons (ExtractIcon falls back to the default), Clock's face (no TrueType/vector font).

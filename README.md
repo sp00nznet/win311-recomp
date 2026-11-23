@@ -17,10 +17,15 @@ minus the 32-bit half. Notes per stage: [docs/survey.md](docs/survey.md).
 |---|---|---|
 | 1 | Extract + survey the kernel boundary | done: KWAJ expander (pcrecomp `tools/formats/msexpand.py`), `tools/survey.py`, docs/survey.md |
 | 2 | KRNL386 + GDI + USER boot, a Win16 app runs | done: Win 3.11's own KRNL386 BootStrap, GDI and USER (OEM bitmaps, fonts) come up; Minesweeper runs as the shell |
-| 3 | Program Manager as the shell | started: PROGMAN.EXE runs as the shell (menus, MDI frame, its own message boxes); loading its groups fails (the group's path is empty by the time it opens it), so no icons yet |
+| 3 | Program Manager as the shell | done: Main, Accessories and Games load with icons and captions |
+| 4 | Apps from Program Manager | Solitaire, Notepad, Paintbrush and Clock start as tasks of their own (each task on a host fiber); Write starts and stops at "Not enough memory"; File Manager stops early (a near return in its seg 6) |
 
-![Minesweeper on Windows 3.11's own USER/GDI](docs/img/winmine.png)
 ![Program Manager as the shell](docs/img/progman.png)
+![Minesweeper on Windows 3.11's own USER/GDI](docs/img/winmine.png)
+![Solitaire, started from Program Manager](docs/img/sol.png)
+![Paintbrush](docs/img/pbrush.png)
+![Notepad](docs/img/notepad.png)
+![Clock](docs/img/clock.png)
 
 ## Building
 
@@ -38,6 +43,7 @@ oot)
 W311_SHELL=winmine.exe sh tools/run.sh         # boot once, muted, no window; log in work/run.log
 W16_SHOT=25,40 W16_SHOT_OUT=out/pm sh tools/run.sh   # + the guest's framebuffer at 25 s and 40 s
 sh tools/seedloop.sh                           # run, seed each unlifted target it stops at, relink, repeat
+sh tools/launch.sh sol 467 122                 # double-click an icon, shot in out/sol_45.png (launchloop.sh: seeding too)
 ```
 
 Never runs anything from your disks: only the lifted build, muted, with every
