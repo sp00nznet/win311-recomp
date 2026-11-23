@@ -47,7 +47,7 @@ def group(name, rect, items):
         p_name = at(); body += title.encode() + b'\0'
         p_cmd = at(); body += exe.encode() + b'\0'
         p_path = at(); body += exe.encode() + b'\0'
-        struct.pack_into('<2h10H', body, item - hdr, pt[0], pt[1], 0, 12 + 256, 128, 128,
+        struct.pack_into('<2h10H', body, item - hdr, pt[0], pt[1], 0, 12, 128, 128,   # cbHeader: the CURSORSHAPE header alone (PROGMAN cuts that many at pHeader)
                          p_hdr, p_and, p_xor, p_name, p_cmd, p_path)
         ioffs.append(item)
     p_gname = at(); body += name.encode() + b'\0'
