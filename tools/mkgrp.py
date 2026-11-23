@@ -23,6 +23,7 @@ GROUPS = [
         ('Notepad', 'NOTEPAD.EXE'),
         ('Write', 'WRITE.EXE'),
         ('Paintbrush', 'PBRUSH.EXE'),
+        ('Clock', 'CLOCK.EXE'),
     ]),
     ('Games', 'GAMES.GRP', (400, 20, 640, 160), [
         ('Solitaire', 'SOL.EXE'),
