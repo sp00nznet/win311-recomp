@@ -14,7 +14,7 @@ else()
 endif()
 set(PCRECOMP "${_pcr}" CACHE PATH "pcrecomp checkout, branch w311 (PCRECOMP, else ../pcrecomp-w311)")
 set(N32 ${PCRECOMP}/runtime/native32)
-set(W16 ${CMAKE_SOURCE_DIR}/work/w16)
+set(W16 ${CMAKE_SOURCE_DIR}/work/w16 CACHE PATH "ne_link output (an app repo passes its own)")
 
 file(GLOB W16_SOURCES CONFIGURE_DEPENDS ${W16}/src/*.c)
 if(NOT W16_SOURCES)
