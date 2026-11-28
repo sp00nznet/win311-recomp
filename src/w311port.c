@@ -162,6 +162,9 @@ static int boot(void) {
 /* ---- the platform: w16_platform_idle, called whenever the guest idles ---- */
 #ifdef __3DS__
 #include <3ds.h>
+#include <unistd.h>
+/* The boot task runs on the main thread: lifted loops that span functions recurse (identity.c) */
+u32 __stacksize__ = 8u << 20;
 static int g_px = 320, g_py = 240, g_btn;    /* the pointer, desktop pixels */
 static uint32_t g_last_show;
 static void show(void) {
@@ -203,6 +206,29 @@ static void show(void) {
             int tx = g_px - ox + x, ty = g_py - oy + y;
             if (tx >= 0 && tx < 400 && ty >= 0 && ty < 240) top[tx * 240 + 239 - ty] = arrow[y][x] == 'X' ? 0x0000 : 0xFFFF;
         }
+    {   /* W311_SCREENS=T: at T seconds, both screens as they are shown, into screens.bmp (top over bottom) */
+        static double at = -2;
+        if (at == -2) at = getenv("W311_SCREENS") ? atof(getenv("W311_SCREENS")) : -1;
+        if (at >= 0 && w16_host_ms() - g_t0 >= at * 1000) {
+            at = -1;
+            FILE *f = fopen("screens.bmp", "wb");
+            uint8_t hd[54] = { 'B', 'M' };
+            *(uint32_t *)(hd + 2) = 54 + 400 * 480 * 3; *(uint32_t *)(hd + 10) = 54; *(uint32_t *)(hd + 14) = 40;
+            *(int32_t *)(hd + 18) = 400; *(int32_t *)(hd + 22) = -480; *(uint16_t *)(hd + 26) = 1; *(uint16_t *)(hd + 28) = 24;
+            fwrite(hd, 1, 54, f);
+            static uint8_t line[400 * 3];
+            for (int y = 0; y < 480; y++) {
+                for (int x = 0; x < 400; x++) {
+                    uint16_t p = 0;
+                    if (y < 240) p = top[x * 240 + 239 - y];
+                    else if (x >= 40 && x < 360) p = bot[(x - 40) * 240 + 239 - (y - 240)];
+                    line[3 * x] = (uint8_t)((p & 31) << 3); line[3 * x + 1] = (uint8_t)((p >> 5 & 63) << 2); line[3 * x + 2] = (uint8_t)((p >> 11) << 3);
+                }
+                fwrite(line, 1, sizeof line, f);
+            }
+            fclose(f);
+        }
+    }
     gfxFlushBuffers();
     gfxSwapBuffers();
 }
@@ -244,7 +270,10 @@ void w16_platform_idle(void) {
         }
     }
     uint32_t now = w16_host_ms();
-    if (now - g_last_show >= 33) { g_last_show = now; show(); }
+    static uint32_t idles, shows, tlog;
+    idles++;
+    if (now - g_last_show >= 33) { g_last_show = now; show(); shows++; }
+    if (now - tlog >= 5000) { fprintf(stderr, "[3ds] %u idles, %u frames in 5 s\n", idles, shows); idles = shows = 0; tlog = now; }
     else svcSleepThread(1000000);
     if (g_secs > 0 && now - g_t0 > g_secs * 1000) exit(0);
 }
@@ -277,7 +306,11 @@ int main(int argc, char **argv) {
         av[0] = "w311"; argc = 1;
         for (char *t = strtok(argbuf, " \t\r\n"); t && argc < 63; t = strtok(NULL, " \t\r\n")) {
             char *eq = strchr(t, '=');
-            if (eq && t[0] != '-') { *eq = 0; setenv(t, eq + 1, 1); }
+            if (eq && t[0] != '-') {   /* '~' is a space in a value (W16_INPUT=click~467,125@16) */
+                *eq = 0;
+                for (char *q = eq + 1; *q; q++) if (*q == '~') *q = ' ';
+                setenv(t, eq + 1, 1);
+            }
             else av[argc++] = t;
         }
         argv = av;

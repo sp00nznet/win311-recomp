@@ -1,12 +1,11 @@
 # Windows 3.11's KRNL386/GDI/USER and apps (ne_link, Win16 identity) on
 # pcrecomp's native32 runtime: a 32-bit MSVC host, nothing 32-bit lifted.
 #   build.cmd   (after tools/setup.sh has expanded the disks and run ne_link)
+#   3DS: cmake -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
+#        (devkitARM; the portable host, docs/3ds.md)
 cmake_minimum_required(VERSION 3.20)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 project(win311 C)
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 OR NOT MSVC)
-  message(FATAL_ERROR "the host must be 32-bit MSVC: use build.cmd")
-endif()
 if(DEFINED ENV{PCRECOMP})
   file(TO_CMAKE_PATH "$ENV{PCRECOMP}" _pcr)
 else()
@@ -19,6 +18,27 @@ set(W16 ${CMAKE_SOURCE_DIR}/work/w16 CACHE PATH "ne_link output (an app repo pas
 file(GLOB W16_SOURCES CONFIGURE_DEPENDS ${W16}/src/*.c)
 if(NOT W16_SOURCES)
   message(FATAL_ERROR "work/w16 is empty: run ne_link first (README)")
+endif()
+
+if(NINTENDO_3DS)
+  # The portable host on the 3DS: guest memory an arena on the heap, a 640x480 desktop
+  # across both screens. Data in sdmc:/3ds/win311/ (root/, sys/, mem_image.bin).
+  set(W16ID ${PCRECOMP}/runtime/win16/identity)
+  add_library(w16b STATIC ${W16_SOURCES})
+  target_include_directories(w16b PUBLIC ${W16}/runtime ${PCRECOMP}/runtime/win16)
+  target_compile_definitions(w16b PUBLIC RECOMP_W16_IDENTITY RECOMP_W16_BASED)
+  target_compile_options(w16b PUBLIC -D__declspec\(x\)= PRIVATE -w -O2)
+  add_executable(w311 src/w311port.c ${W16ID}/host.c ${W16ID}/identity.c ${W16ID}/drv16.c)
+  target_compile_definitions(w311 PRIVATE FB_W=640 FB_H=480)
+  target_compile_options(w311 PRIVATE -O2)
+  target_link_libraries(w311 PRIVATE w16b ctru m)
+  ctr_generate_smdh(w311.smdh NAME "Windows 3.11" DESCRIPTION "Program Manager, recompiled (pcrecomp)" AUTHOR "pcrecomp")
+  ctr_create_3dsx(w311 SMDH w311.smdh)
+  return()
+endif()
+
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 OR NOT MSVC)
+  message(FATAL_ERROR "the host must be 32-bit MSVC: use build.cmd")
 endif()
 add_library(w16 STATIC ${W16_SOURCES})
 target_include_directories(w16 PUBLIC ${W16}/runtime ${PCRECOMP}/runtime/win16)
