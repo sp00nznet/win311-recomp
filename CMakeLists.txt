@@ -36,3 +36,16 @@ target_include_directories(w311 PRIVATE src ${N32} ${PCRECOMP}/runtime/recomp32)
 target_compile_definitions(w311 PRIVATE RECOMP_RETADDR=0u _CRT_SECURE_NO_WARNINGS RECOMP_FLAT_MEMORY RECOMP_LOCAL_REGS)
 target_link_options(w311 PRIVATE /BASE:0x60000000 /FIXED:NO /DYNAMICBASE /NXCOMPAT /LARGEADDRESSAWARE /STACK:0x40000 /MANIFESTUAC:NO)
 target_link_libraries(w311 PRIVATE w16 user32 gdi32 kernel32 winmm advapi32 dbghelp)
+
+# w311p: the portable host (pcrecomp runtime/win16/identity/host.c, RECOMP_W16_BASED), the
+# code the 3DS build runs, here on a PC (headless; W16_SHOT for pictures). Not built by default:
+#   cmake --build build --target w311p
+#   build\w311p.exe --root work/root --sys work/w311/sys --image work/w16/mem_image.bin --secs 60
+set(W16ID ${PCRECOMP}/runtime/win16/identity)
+add_library(w16b STATIC EXCLUDE_FROM_ALL ${W16_SOURCES})
+target_include_directories(w16b PUBLIC ${W16}/runtime ${PCRECOMP}/runtime/win16)
+target_compile_definitions(w16b PUBLIC RECOMP_W16_IDENTITY RECOMP_W16_BASED _CRT_SECURE_NO_WARNINGS)
+target_compile_options(w16b PRIVATE /w /bigobj)
+add_executable(w311p EXCLUDE_FROM_ALL src/w311port.c ${W16ID}/host.c ${W16ID}/identity.c ${W16ID}/drv16.c)
+target_link_libraries(w311p PRIVATE w16b)
+target_link_options(w311p PRIVATE /STACK:0x1000000)
