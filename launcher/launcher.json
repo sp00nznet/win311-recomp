@@ -12,7 +12,7 @@
   },
   "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "w311", "dir": "pcrecomp-w311" }],
   "setup": {
-    "windows": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools\setup.ps1", "-Yes", "-Game", "{game}", "-Targets", "{choices}"],
+    "windows": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools\\setup.ps1", "-Yes", "-Game", "{game}", "-Targets", "{choices}"],
     "default": ["bash", "setup.sh", "--yes", "--game-dir", "{game}", "--targets", "{choices}"]
   },
   "play": "* (recomp).*",
