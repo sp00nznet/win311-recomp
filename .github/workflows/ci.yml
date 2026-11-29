@@ -1,0 +1,22 @@
+# What can be checked without Windows 3.11's files (none are in this repo): the setup's
+# own selftests and the scripts' syntax. The lift and build need your disks.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/setup.py --selftest
+      - run: python3 tools/mkgrp.py --selftest
+      - run: bash -n setup.sh && bash -n tools/build3ds.sh
+      - run: python3 -c "import json; json.load(open('launcher/launcher.json'))"
+      - shell: pwsh
+        run: $null = [scriptblock]::Create((Get-Content -Raw tools/setup.ps1))

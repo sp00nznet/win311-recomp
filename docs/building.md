@@ -1,10 +1,10 @@
 # Building win311-recomp by hand
 
-There is no Setup.cmd yet; these are the whole steps, in order.
+Setup.cmd and setup.sh (README) do all of this; these are the same steps by hand, in order.
 
 ## Prerequisites
 
-Visual Studio 2022 (x86 tools), CMake, Ninja, Python 3 with `capstone`, 7-Zip,
+Visual Studio 2022 (x86 tools), CMake, Ninja, Python 3, 7-Zip,
 and pcrecomp's `w311` branch at `../pcrecomp-w311` (or `PCRECOMP`).
 
 ## Steps

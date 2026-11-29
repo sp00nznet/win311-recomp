@@ -1,0 +1,23 @@
+{
+  "title": "Windows 3.11",
+  "repo": "sp00nznet/win311-recomp",
+  "accent": "#008080",
+  "note": {
+    "windows": "Needs your own Windows 3.11 disks (the six 1.44 MB retail images, or a .zip/.7z of them; not Windows for Workgroups): choose the folder they are in. The first build takes 20 to 40 minutes and about 3 GB. Python, CMake, Ninja and the Visual Studio Build Tools (about 3 GB) are installed if they are missing. The 3DS build runs in Docker (it must be installed and running).",
+    "default": "Needs your own Windows 3.11 disks (the six 1.44 MB retail images, or a .zip/.7z of them; not Windows for Workgroups): choose the folder they are in. The first build takes 20 to 40 minutes. This computer's build needs 32-bit gcc and SDL2 for i386 from your package manager; if any are missing it says which, with the command to install them. The 3DS build runs in Docker (it must be installed and running) or with devkitPro."
+  },
+  "game": {
+    "name": "Windows 3.11",
+    "files": ["*.img|*.ima|*.7z|*.zip"]
+  },
+  "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "w311", "dir": "pcrecomp-w311" }],
+  "setup": {
+    "windows": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools\setup.ps1", "-Yes", "-Game", "{game}", "-Targets", "{choices}"],
+    "default": ["bash", "setup.sh", "--yes", "--game-dir", "{game}", "--targets", "{choices}"]
+  },
+  "play": "* (recomp).*",
+  "choices": [
+    { "id": "pc", "label": "This computer", "note": "Windows or Linux, in a window" },
+    { "id": "3ds", "label": "Nintendo 3DS", "note": ".3dsx for a New 3DS · Docker, 2.1 GB" }
+  ]
+}

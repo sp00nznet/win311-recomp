@@ -13,3 +13,5 @@ __pycache__/
 !docs/**/*.png
 *.img
 *.7z
+3ds-sd/
+* (recomp).*

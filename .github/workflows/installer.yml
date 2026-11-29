@@ -1,0 +1,19 @@
+# The installer for this commit, for Windows and Linux (recomp-launcher with
+# launcher/launcher.json): artifacts on every push to master, release files on a v* tag.
+name: installer
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    uses: sp00nznet/recomp-launcher/.github/workflows/installer.yml@main
+    with:
+      name: Win311-Recomp-Installer
+      platforms: windows linux

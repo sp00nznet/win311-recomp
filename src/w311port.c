@@ -277,6 +277,77 @@ void w16_platform_idle(void) {
     else svcSleepThread(1000000);
     if (g_secs > 0 && now - g_t0 > g_secs * 1000) exit(0);
 }
+#elif defined(W311_SDL)
+/* A window (SDL2): the desktop scaled to fit, the mouse and keyboard as the guest's.
+ * SDL_VIDEODRIVER=dummy runs it with no window (tests, W16_SHOT). */
+#include <SDL.h>
+static SDL_Window *g_win;
+static SDL_Renderer *g_ren;
+static SDL_Texture *g_tex;
+static int g_btn;
+static unsigned sdl_vk(SDL_Keycode k) {
+    if (k >= 'a' && k <= 'z') return (unsigned)(k - 32);
+    if ((k >= '0' && k <= '9') || k == ' ') return (unsigned)k;
+    if (k >= SDLK_F1 && k <= SDLK_F12) return 0x70 + (unsigned)(k - SDLK_F1);
+    switch (k) {
+    case SDLK_RETURN: case SDLK_KP_ENTER: return 0x0D;
+    case SDLK_ESCAPE: return 0x1B;    case SDLK_BACKSPACE: return 0x08; case SDLK_TAB: return 0x09;
+    case SDLK_LSHIFT: case SDLK_RSHIFT: return 0x10;
+    case SDLK_LCTRL: case SDLK_RCTRL: return 0x11;
+    case SDLK_LALT: case SDLK_RALT: return 0x12;
+    case SDLK_LEFT: return 0x25; case SDLK_UP: return 0x26; case SDLK_RIGHT: return 0x27; case SDLK_DOWN: return 0x28;
+    case SDLK_HOME: return 0x24; case SDLK_END: return 0x23; case SDLK_PAGEUP: return 0x21; case SDLK_PAGEDOWN: return 0x22;
+    case SDLK_INSERT: return 0x2D; case SDLK_DELETE: return 0x2E;
+    case ';': return 0xBA; case '=': return 0xBB; case ',': return 0xBC; case '-': return 0xBD; case '.': return 0xBE;
+    case '/': return 0xBF; case '`': return 0xC0; case '[': return 0xDB; case '\\': return 0xDC; case ']': return 0xDD;
+    case '\'': return 0xDE;
+    }
+    return 0;
+}
+static void sdl_open(void) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) { fprintf(stderr, "[w311] SDL: %s\n", SDL_GetError()); exit(1); }
+    int w, h;
+    drv16_fb(&w, &h);
+    g_win = SDL_CreateWindow("Windows 3.11 (recomp)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w * 2 > 1280 ? w : w * 2, w * 2 > 1280 ? h : h * 2, SDL_WINDOW_RESIZABLE);
+    g_ren = SDL_CreateRenderer(g_win, -1, 0);
+    if (!g_win || !g_ren) { fprintf(stderr, "[w311] SDL: %s\n", SDL_GetError()); exit(1); }
+    SDL_RenderSetLogicalSize(g_ren, w, h);   /* mouse events come back in desktop pixels */
+    g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
+}
+void w16_platform_idle(void) {
+    if (!g_win) sdl_open();
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        switch (e.type) {
+        case SDL_QUIT: exit(0);
+        case SDL_MOUSEMOTION: drv16_mouse(e.motion.x, e.motion.y, g_btn); break;
+        case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: {
+            int b = e.button.button == SDL_BUTTON_LEFT ? 1 : e.button.button == SDL_BUTTON_RIGHT ? 2 : 0;
+            g_btn = e.type == SDL_MOUSEBUTTONDOWN ? g_btn | b : g_btn & ~b;
+            drv16_mouse(e.button.x, e.button.y, g_btn);
+            break;
+        }
+        case SDL_KEYDOWN: case SDL_KEYUP: {
+            unsigned vk = sdl_vk(e.key.keysym.sym);
+            if (vk) drv16_key(vk, e.type == SDL_KEYDOWN);
+            break;
+        }
+        }
+    }
+    static uint32_t last;
+    uint32_t now = w16_host_ms();
+    if (now - last >= 16) {
+        last = now;
+        int w, h;
+        const uint16_t *fb = drv16_fb(&w, &h);
+        SDL_UpdateTexture(g_tex, NULL, fb, w * 2);
+        SDL_RenderClear(g_ren);
+        SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
+        SDL_RenderPresent(g_ren);
+    }
+    SDL_Delay(1);
+    if (g_secs > 0 && now - g_t0 > g_secs * 1000) { fprintf(stderr, "[w311] %g s: done\n", g_secs); fflush(stderr); exit(0); }
+}
 #else
 #ifdef _WIN32
 #include <windows.h>
